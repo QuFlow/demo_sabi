@@ -300,7 +300,7 @@
         vec3 domeCol = vec3(0.045, 0.055, 0.068) + vec3(0.58, 0.66, 0.74) * fres * 0.42;
         bg = mix(bg, domeCol, smoothstep(domeR, domeR - 0.01, dd));
 
-        // Adorable blinking vertical eyes (`| |`) inside the dark dome (Frame 2 & 5)
+        // Adorable blinking vertical eyes (| |) inside the dark dome (Frame 2 & 5)
         if (u_stage < 0.5) {
           float blinkCycle = mod(t, 4.2);
           float blink = 1.0 - smoothstep(3.88, 3.96, blinkCycle) * (1.0 - smoothstep(4.02, 4.12, blinkCycle));

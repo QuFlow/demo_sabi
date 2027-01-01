@@ -376,6 +376,15 @@ class SabiLiveWallpaperService : WallpaperService() {
 
                     GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 6)
                     EGL14.eglSwapBuffers(eglDisplay, eglSurface)
+
+                    // Guard against OEM ROMs where eglSwapInterval(1) returns immediately
+                    val frameCost = SystemClock.uptimeMillis() - now
+                    if (frameCost < 15L) {
+                        try {
+                            Thread.sleep(15L - frameCost)
+                        } catch (_: InterruptedException) {
+                        }
+                    }
                 }
             } finally {
                 if (texIds[0] != 0) {
@@ -441,35 +450,6 @@ class SabiLiveWallpaperService : WallpaperService() {
                 return fract(p.x * p.y);
             }
 
-            vec2 hash22(vec2 p) {
-                vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
-                p3 += dot(p3, p3.yzx + 33.33);
-                return fract((p3.xx + p3.yz) * p3.zy);
-            }
-
-            float noise(vec2 p) {
-                vec2 i = floor(p);
-                vec2 f = fract(p);
-                vec2 u = f * f * (3.0 - 2.0 * f);
-                return mix(
-                    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
-                    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
-                    u.y
-                );
-            }
-
-            float fbm(vec2 p) {
-                float v = 0.0;
-                float a = 0.5;
-                mat2 m = mat2(0.8, -0.6, 0.6, 0.8);
-                for (int i = 0; i < 4; i++) {
-                    v += a * noise(p);
-                    p = m * p * 2.03 + vec2(1.3, 4.7);
-                    a *= 0.5;
-                }
-                return v;
-            }
-
             // Ultra-fast 3D organic dimple relief (loop-free, 20x faster than 3x3 Voronoi on mobile GPUs!)
             float fastMossDimples(vec3 n) {
                 vec3 p = n * 28.0;
@@ -517,7 +497,8 @@ class SabiLiveWallpaperService : WallpaperService() {
                 float wordAlpha = smoothstep(0.15, 0.92, u_intro);
                 if (wordAlpha > 0.002) {
                     vec4 txt = sampleWordmark(uv);
-                    bg = mix(bg, txt.rgb, txt.a * wordAlpha);
+                    // Premultiplied alpha-over compositing for crisp Android Bitmap edges
+                    bg = bg * (1.0 - txt.a * wordAlpha) + txt.rgb * wordAlpha;
                 }
 
                 float stoneScale = mix(0.36, 1.0, u_camZoom);
@@ -576,7 +557,8 @@ class SabiLiveWallpaperService : WallpaperService() {
                 float wordAlpha = smoothstep(0.15, 0.92, u_intro);
                 if (wordAlpha > 0.002) {
                     vec4 txt = sampleWordmark(uv);
-                    bg = mix(bg, txt.rgb, txt.a * wordAlpha);
+                    // Premultiplied alpha-over compositing for crisp Android Bitmap edges
+                    bg = bg * (1.0 - txt.a * wordAlpha) + txt.rgb * wordAlpha;
                 }
 
                 float domeY = mix(-0.84, -0.52, u_camZoom);
