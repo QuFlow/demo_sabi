@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>sabi — 侘寂液态玻璃欢迎界面</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@300;400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-theme="moss" data-view="device" data-stage="welcome">
+  <!-- Minimal Floating Studio Toolbar -->
+  <header class="studio-toolbar" aria-label="预览控制">
+    <div class="theme-switcher" role="group" aria-label="风格模式">
+      <button class="chip-btn is-active" data-theme-select="moss" type="button">苔露 · Moss</button>
+      <button class="chip-btn" data-theme-select="void" type="button">墨镜 · Void</button>
+    </div>
+
+    <button class="icon-pill-btn" id="replay-intro" type="button">
+      <span>重播入场</span>
+    </button>
+
+    <button class="icon-pill-btn native-only-btn" id="set-wallpaper-btn" type="button">
+      <span>设为壁纸</span>
+    </button>
+
+    <button class="icon-pill-btn" id="toggle-view" type="button">
+      <span id="view-label">全屏预览</span>
+    </button>
+  </header>
+
+  <!-- Main Stage -->
+  <main class="stage">
+    <section class="device-shell" aria-label="侘寂液态玻璃欢迎界面">
+      <div class="device-bezel" aria-hidden="true"></div>
+      <div class="dynamic-island" aria-hidden="true"></div>
+
+      <div class="app-screen" id="app-screen">
+        <!-- Real-time WebGL Optical Liquid Glass + 3D Rolling Dimpled Moss Dome + Refracted Wordmark -->
+        <canvas id="liquid-canvas" class="liquid-canvas"></canvas>
+
+        <!-- Minimal iOS Status Bar -->
+        <div class="status-bar" aria-hidden="true">
+          <span class="status-time">9:41</span>
+          <div class="status-icons">
+            <svg width="16" height="11" viewBox="0 0 16 11" fill="none">
+              <rect x="0.5" y="6.5" width="2.3" height="4" rx="0.8" fill="currentColor" opacity="0.45"/>
+              <rect x="4.5" y="4.5" width="2.3" height="6" rx="0.8" fill="currentColor" opacity="0.7"/>
+              <rect x="8.5" y="2.5" width="2.3" height="8" rx="0.8" fill="currentColor" opacity="0.88"/>
+              <rect x="12.5" y="0.5" width="2.3" height="10" rx="0.8" fill="currentColor"/>
+            </svg>
+            <svg width="24" height="11" viewBox="0 0 24 11" fill="none">
+              <rect x="0.75" y="0.75" width="19.5" height="9.5" rx="2.6" stroke="currentColor" stroke-width="1.1" opacity="0.45"/>
+              <rect x="2.4" y="2.3" width="16.2" height="6.4" rx="1.3" fill="#34C759"/>
+              <path d="M21.8 3.7V7.3C22.6 7.0 23.1 6.3 23.1 5.5C23.1 4.7 22.6 4.0 21.8 3.7Z" fill="currentColor" opacity="0.45"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- STAGE 1: Whisper-quiet Swipe Up Hint on the Rolling Dome -->
+        <button class="swipe-hint" id="swipe-hint" type="button" aria-label="上滑进入细节探索">
+          <span class="swipe-text" id="swipe-label">Swipe up to focus</span>
+        </button>
+
+        <!-- STAGE 2: Zero-Gravity Floating & Colliding Exquisite Wabi-Sabi Specimens -->
+        <div class="detail-stage" id="detail-stage" aria-hidden="true">
+          <div class="specimen-arena" id="specimen-arena">
+            <!-- 1. Antique Brass Jeweler's Loupe -->
+            <div class="z-body" data-radius="29" data-mass="1.2">
+              <svg width="62" height="62" viewBox="0 0 72 72" fill="none">
+                <defs>
+                  <linearGradient id="brassRim" x1="12" y1="10" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#F2D79A"/>
+                    <stop offset="0.45" stop-color="#B89253"/>
+                    <stop offset="1" stop-color="#6B4F28"/>
+                  </linearGradient>
+                  <radialGradient id="lensGlass" cx="38%" cy="32%" r="65%">
+                    <stop stop-color="#FFFFFF" stop-opacity="0.82"/>
+                    <stop offset="0.55" stop-color="#DCEEE6" stop-opacity="0.34"/>
+                    <stop offset="1" stop-color="#87AE9C" stop-opacity="0.28"/>
+                  </radialGradient>
+                  <linearGradient id="woodHandle" x1="42" y1="42" x2="62" y2="62" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#9A7248"/>
+                    <stop offset="0.5" stop-color="#6B492A"/>
+                    <stop offset="1" stop-color="#422B17"/>
+                  </linearGradient>
+                </defs>
+                <path d="M43 43L61 61" stroke="url(#woodHandle)" stroke-width="7.5" stroke-linecap="round"/>
+                <path d="M41.5 41.5L47.5 47.5" stroke="url(#brassRim)" stroke-width="7.5" stroke-linecap="round"/>
+                <circle cx="29" cy="29" r="18" fill="url(#lensGlass)" stroke="url(#brassRim)" stroke-width="4.2"/>
+                <circle cx="29" cy="29" r="14.5" stroke="rgba(255,255,255,0.65)" stroke-width="1.1"/>
+                <path d="M20 22.5C22.8 18.8 27.5 17.5 32 18.8" stroke="white" stroke-width="2.2" stroke-linecap="round" opacity="0.9"/>
+                <circle cx="36" cy="36" r="2.2" fill="white" opacity="0.45"/>
+              </svg>
+            </div>
+
+            <!-- 2. Iridescent Emerald Jewel Beetle -->
+            <div class="z-body" data-radius="30" data-mass="1.1">
+              <svg width="60" height="68" viewBox="0 0 70 80" fill="none">
+                <defs>
+                  <radialGradient id="scarabShell" cx="36%" cy="30%" r="72%">
+                    <stop stop-color="#B9E079"/>
+                    <stop offset="0.32" stop-color="#4E8C4F"/>
+                    <stop offset="0.72" stop-color="#1E4D31"/>
+                    <stop offset="1" stop-color="#0E281B"/>
+                  </radialGradient>
+                  <linearGradient id="scarabHead" x1="26" y1="18" x2="44" y2="30" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#76A85A"/>
+                    <stop offset="1" stop-color="#1A3E27"/>
+                  </linearGradient>
+                </defs>
+                <!-- Delicate articulated legs & antennae -->
+                <path d="M28 21C25 14 21 11 17 10M42 21C45 14 49 11 53 10" stroke="#243B28" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M23 33L13 27L9 21M47 33L57 27L61 21" stroke="#243B28" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M20 45L10 47L7 53M50 45L60 47L63 53" stroke="#243B28" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M24 58L16 66L13 73M46 58L54 66L57 73" stroke="#243B28" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Head & pronotum -->
+                <ellipse cx="35" cy="24" rx="9.5" ry="7.2" fill="url(#scarabHead)"/>
+                <!-- Iridescent elytra -->
+                <ellipse cx="35" cy="47" rx="16.5" ry="21.5" fill="url(#scarabShell)"/>
+                <path d="M35 27V68" stroke="#0C2215" stroke-width="1.4" opacity="0.75"/>
+                <path d="M22 33C26 30.5 30.5 29.5 35 29.5C39.5 29.5 44 30.5 48 33" stroke="#0C2215" stroke-width="1.2" opacity="0.5"/>
+                <!-- Metallic specular sheen -->
+                <ellipse cx="28.5" cy="39" rx="4.2" ry="9.5" transform="rotate(-14 28.5 39)" fill="rgba(232,255,204,0.48)"/>
+                <ellipse cx="42" cy="52" rx="2.2" ry="6" transform="rotate(12 42 52)" fill="rgba(164,226,184,0.22)"/>
+              </svg>
+            </div>
+
+            <!-- 3. Kyoto Moss Glass Cloche Terrarium -->
+            <div class="z-body" data-radius="34" data-mass="1.45">
+              <svg width="68" height="76" viewBox="0 0 76 86" fill="none">
+                <defs>
+                  <linearGradient id="cedarBase" x1="16" y1="68" x2="60" y2="74" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#BA8E62"/>
+                    <stop offset="0.5" stop-color="#8C623B"/>
+                    <stop offset="1" stop-color="#5C3D21"/>
+                  </linearGradient>
+                  <radialGradient id="terrMoss" cx="40%" cy="35%" r="65%">
+                    <stop stop-color="#A6C16E"/>
+                    <stop offset="0.55" stop-color="#4A7443"/>
+                    <stop offset="1" stop-color="#203E27"/>
+                  </radialGradient>
+                  <linearGradient id="clocheGlass" x1="18" y1="16" x2="58" y2="68" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#FFFFFF" stop-opacity="0.52"/>
+                    <stop offset="0.5" stop-color="#DCEEE7" stop-opacity="0.16"/>
+                    <stop offset="1" stop-color="#A9C8BC" stop-opacity="0.32"/>
+                  </linearGradient>
+                </defs>
+                <!-- Cedar plinth -->
+                <ellipse cx="38" cy="72" rx="24" ry="7" fill="#5D3E22"/>
+                <ellipse cx="38" cy="69.5" rx="24" ry="6.2" fill="url(#cedarBase)"/>
+                <!-- Interior moss mound & tiny fern -->
+                <path d="M19 68C19 51 27 44 38 44C49 44 57 51 57 68Z" fill="url(#terrMoss)"/>
+                <ellipse cx="31" cy="57" rx="6" ry="3.5" fill="#7FA056" opacity="0.65"/>
+                <path d="M39 46C39 39 42 35 46 33M39 42C36 38 33 36 30 35" stroke="#5A8647" stroke-width="1.6" stroke-linecap="round"/>
+                <circle cx="46" cy="33" r="2.2" fill="#8FB562"/>
+                <circle cx="30" cy="35" r="2" fill="#799E52"/>
+                <!-- Crystal dome -->
+                <path d="M18 68.5V38C18 23.5 27 14.5 38 14.5C49 14.5 58 23.5 58 38V68.5" fill="url(#clocheGlass)" stroke="rgba(175,198,190,0.9)" stroke-width="1.5"/>
+                <circle cx="38" cy="11" r="3.8" fill="rgba(236,246,242,0.85)" stroke="rgba(165,190,180,0.9)" stroke-width="1.3"/>
+                <path d="M24 31C24.5 23.5 28.5 19 33.5 17.8" stroke="white" stroke-width="2.3" stroke-linecap="round" opacity="0.88"/>
+                <path d="M52 38V56" stroke="white" stroke-width="1.4" stroke-linecap="round" opacity="0.38"/>
+              </svg>
+            </div>
+
+            <!-- 4. Botanical Layered Vermilion Camellia -->
+            <div class="z-body" data-radius="30" data-mass="1.05">
+              <svg width="64" height="64" viewBox="0 0 72 72" fill="none">
+                <defs>
+                  <radialGradient id="petalOut" cx="50%" cy="25%" r="80%">
+                    <stop stop-color="#F28567"/>
+                    <stop offset="0.6" stop-color="#D45238"/>
+                    <stop offset="1" stop-color="#9A2D1C"/>
+                  </radialGradient>
+                  <radialGradient id="petalIn" cx="50%" cy="30%" r="75%">
+                    <stop stop-color="#F8A386"/>
+                    <stop offset="1" stop-color="#C9462D"/>
+                  </radialGradient>
+                </defs>
+                <g transform="translate(36 36)">
+                  <ellipse cx="0" cy="-16" rx="10.5" ry="14" fill="url(#petalOut)"/>
+                  <ellipse cx="15" cy="-5" rx="10.5" ry="14" transform="rotate(72 15 -5)" fill="url(#petalOut)"/>
+                  <ellipse cx="9.5" cy="13" rx="10.5" ry="14" transform="rotate(144 9.5 13)" fill="url(#petalOut)"/>
+                  <ellipse cx="-9.5" cy="13" rx="10.5" ry="14" transform="rotate(216 -9.5 13)" fill="url(#petalOut)"/>
+                  <ellipse cx="-15" cy="-5" rx="10.5" ry="14" transform="rotate(288 -15 -5)" fill="url(#petalOut)"/>
+
+                  <ellipse cx="5" cy="-9" rx="7" ry="10" transform="rotate(36 5 -9)" fill="url(#petalIn)"/>
+                  <ellipse cx="9" cy="4" rx="7" ry="10" transform="rotate(108 9 4)" fill="url(#petalIn)"/>
+                  <ellipse cx="0" cy="10" rx="7" ry="10" transform="rotate(180 0 10)" fill="url(#petalIn)"/>
+                  <ellipse cx="-9" cy="4" rx="7" ry="10" transform="rotate(252 -9 4)" fill="url(#petalIn)"/>
+                  <ellipse cx="-5" cy="-9" rx="7" ry="10" transform="rotate(324 -5 -9)" fill="url(#petalIn)"/>
+
+                  <circle cx="0" cy="0" r="7.2" fill="#F2C86B"/>
+                  <circle cx="-2.5" cy="-2" r="1.4" fill="#B27428"/>
+                  <circle cx="2.6" cy="-1.5" r="1.4" fill="#B27428"/>
+                  <circle cx="0" cy="2.6" r="1.4" fill="#B27428"/>
+                  <circle cx="0" cy="0" r="2.2" fill="#8C541C"/>
+                </g>
+              </svg>
+            </div>
+
+            <!-- 5. Kintsugi Wabi-Sabi Ceramic Tea Bowl (金継ぎ) -->
+            <div class="z-body" data-radius="30" data-mass="1.35">
+              <svg width="64" height="54" viewBox="0 0 72 60" fill="none">
+                <defs>
+                  <linearGradient id="bowlGlaze" x1="12" y1="14" x2="60" y2="48" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#D9D1C3"/>
+                    <stop offset="0.52" stop-color="#9E9484"/>
+                    <stop offset="1" stop-color="#5E564B"/>
+                  </linearGradient>
+                  <linearGradient id="goldSeam" x1="28" y1="18" x2="46" y2="46" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#FFE69E"/>
+                    <stop offset="0.5" stop-color="#D4A646"/>
+                    <stop offset="1" stop-color="#8C6620"/>
+                  </linearGradient>
+                </defs>
+                <!-- Foot ring -->
+                <rect x="25" y="45" width="22" height="6" rx="2.5" fill="#4D453B"/>
+                <!-- Bowl body -->
+                <path d="M10 18C10 35 19 47 36 47C53 47 62 35 62 18Z" fill="url(#bowlGlaze)"/>
+                <!-- Interior rim -->
+                <ellipse cx="36" cy="18" rx="26" ry="7.2" fill="#C4BAAA" stroke="#E5DED1" stroke-width="1.2"/>
+                <ellipse cx="36" cy="18.8" rx="21.5" ry="4.8" fill="#5D5549" opacity="0.62"/>
+                <!-- Shimmering Kintsugi gold lacquer repair line -->
+                <path d="M31 24.5L36.5 31L33.5 38.5L39 46.5" stroke="url(#goldSeam)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M36.5 31L44 33.5" stroke="url(#goldSeam)" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </div>
+
+            <!-- 6. Botanical Pressed Four-Leaf Clover Sprig -->
+            <div class="z-body" data-radius="27" data-mass="0.9">
+              <svg width="58" height="58" viewBox="0 0 64 64" fill="none">
+                <defs>
+                  <linearGradient id="cloverA" x1="14" y1="12" x2="44" y2="40" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#9AC174"/>
+                    <stop offset="1" stop-color="#476F3E"/>
+                  </linearGradient>
+                </defs>
+                <path d="M33 56C32 43 33 35 35 28" stroke="#4D6E42" stroke-width="2.2" stroke-linecap="round"/>
+                <ellipse cx="23" cy="26" rx="10" ry="7.2" transform="rotate(-32 23 26)" fill="url(#cloverA)"/>
+                <ellipse cx="42" cy="22" rx="10" ry="7.2" transform="rotate(24 42 22)" fill="url(#cloverA)"/>
+                <ellipse cx="33" cy="15" rx="7.2" ry="10" fill="#5E894B"/>
+                <ellipse cx="26" cy="37" rx="8" ry="6" transform="rotate(-18 26 37)" fill="#88AE69"/>
+                <path d="M23 26L33 29M42 22L34 27M33 15V27" stroke="rgba(235,248,220,0.55)" stroke-width="1" stroke-linecap="round"/>
+              </svg>
+            </div>
+
+            <!-- 7. Glossy Oak Acorn -->
+            <div class="z-body" data-radius="24" data-mass="1.0">
+              <svg width="50" height="54" viewBox="0 0 54 58" fill="none">
+                <defs>
+                  <radialGradient id="acornNut" cx="35%" cy="32%" r="70%">
+                    <stop stop-color="#D9A76A"/>
+                    <stop offset="0.55" stop-color="#9C6937"/>
+                    <stop offset="1" stop-color="#5E3A1A"/>
+                  </radialGradient>
+                </defs>
+                <path d="M27 5C28.5 8.5 28.5 12 27 14.5" stroke="#5A4028" stroke-width="2.6" stroke-linecap="round"/>
+                <ellipse cx="27" cy="35" rx="14" ry="16.5" fill="url(#acornNut)"/>
+                <path d="M11 25C11 16 18 12.5 27 12.5C36 12.5 43 16 43 25C36 27.8 18 27.8 11 25Z" fill="#6E4F32"/>
+                <path d="M15 21.5H39M17 17.5H37" stroke="#4D3520" stroke-width="1.2" stroke-dasharray="2.5 2.5" opacity="0.7"/>
+                <ellipse cx="21.5" cy="33" rx="3" ry="6.5" transform="rotate(-12 21.5 33)" fill="rgba(255,245,228,0.42)"/>
+              </svg>
+            </div>
+
+            <!-- 8. Hand-lettered Organic Callout Stickers (also float & collide in Zero-G!) -->
+            <div class="z-body z-pill" data-radius="32" data-mass="0.75">
+              <span class="callout-pill">rare find</span>
+            </div>
+            <div class="z-body z-pill" data-radius="36" data-mass="0.8">
+              <span class="callout-pill">look closer.</span>
+            </div>
+            <div class="z-body z-pill" data-radius="30" data-mass="0.72">
+              <span class="callout-pill">so quiet</span>
+            </div>
+          </div>
+
+          <!-- Interactive Optical Loupe Ring (tracks WebGL glass lens in Stage 2) -->
+          <div class="loupe-ring" id="loupe-ring" aria-hidden="true">
+            <span class="loupe-plus">+</span>
+          </div>
+
+          <!-- Stage 2 Poetic Editorial Headline (blur-to-sharp reveal) -->
+          <div class="detail-copy">
+            <h2 class="detail-headline" id="detail-headline">
+              See the<br />
+              surface finer detail<br />
+              down to every dimple
+            </h2>
+          </div>
+
+          <!-- Stage 2 Sleek Pill CTA nested in the lower dome -->
+          <div class="detail-cta-wrap">
+            <button class="detail-cta" id="detail-cta" type="button">Look closer</button>
+          </div>
+        </div>
+
+        <!-- Home Indicator -->
+        <div class="home-indicator" aria-hidden="true"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./liquid-glass.js"></script>
+</body>
+</html>

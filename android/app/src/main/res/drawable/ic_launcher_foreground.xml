@@ -1,0 +1,27 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Kyoto Moss Pebble Base -->
+    <path
+        android:fillColor="#2E5A3B"
+        android:pathData="M54,42 A24,24 0 1,1 53.99,42 Z" />
+    <path
+        android:fillColor="#739456"
+        android:fillAlpha="0.55"
+        android:pathData="M58,46 A16,16 0 1,1 57.99,46 Z" />
+    <!-- Optical Liquid Glass Orb Rim -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.22"
+        android:strokeColor="#B8E0D6"
+        android:strokeWidth="2.4"
+        android:pathData="M54,32 A22,22 0 1,1 53.99,32 Z" />
+    <!-- Specular Top Highlight Arc -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M42,40 Q50,33 61,36" />
+</vector>
