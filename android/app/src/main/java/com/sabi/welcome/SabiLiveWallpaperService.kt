@@ -1,12 +1,21 @@
 package com.sabi.welcome
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Shader
+import android.graphics.Typeface
 import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.EGLContext
 import android.opengl.EGLDisplay
 import android.opengl.EGLSurface
 import android.opengl.GLES20
+import android.opengl.GLUtils
 import android.os.SystemClock
 import android.service.wallpaper.WallpaperService
 import android.view.MotionEvent
@@ -24,12 +33,13 @@ import kotlin.math.sin
 /**
  * Native OpenGL ES 2.0 Live Wallpaper Service for Android & HarmonyOS (2/3/4).
  *
- * Features:
+ * Full parity with the sabi welcome screen:
+ * - Renders the crisp `sabi` wordmark & frosted prism texture into OpenGL ES so the
+ *   liquid glass orb genuinely refracts and magnifies the typography.
  * - Replays the 2.35s telephoto dolly-stretch + 3D rolling dimpled Kyoto moss dome
  *   + optical liquid glass orb entrance animation on every screen wake.
- * - Real-time touch drag refraction + home-screen horizontal swipe parallax.
- * - Syncs Moss (light) / Void (dark) theme with the main sabi app.
- * - Zero battery drain when screen is off or occluded.
+ * - Restores the adorable blinking & gaze-tracking vertical eyes (`| |`) inside the
+ *   dark Void dome, reacting gently to touch and home-screen swipes.
  */
 class SabiLiveWallpaperService : WallpaperService() {
 
@@ -72,7 +82,6 @@ class SabiLiveWallpaperService : WallpaperService() {
             super.onVisibilityChanged(isVisible)
             visible = isVisible
             if (isVisible) {
-                // Replay the cinematic dolly-stretch + 3D rolling entrance on every wake!
                 introStartMs = SystemClock.uptimeMillis()
                 synchronized(renderLock) { renderLock.notifyAll() }
             }
@@ -122,10 +131,82 @@ class SabiLiveWallpaperService : WallpaperService() {
             return if (prefs.getString(MainActivity.KEY_THEME, "moss") == "void") 1.0f else 0.0f
         }
 
+        /**
+         * Paints the crisp `sabi` wordmark (and subtle frosted glass prism in Moss mode)
+         * onto an Android Bitmap and uploads it to an OpenGL ES 2.0 texture so the
+         * liquid glass orb refracts the typography identically to the main app.
+         */
+        private fun uploadWordmarkTexture(texId: Int, width: Int, height: Int, isVoid: Boolean) {
+            // Cap texture resolution to keep memory low while staying razor-sharp
+            val scale = min(1f, 1080f / max(1, min(width, height)).toFloat())
+            val w = max(64, (width * scale).toInt())
+            val h = max(64, (height * scale).toInt())
+            val minDim = min(w, h).toFloat()
+
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            val cx = w * 0.5f
+            val cy = h * 0.415f
+
+            if (!isVoid) {
+                val triR = minDim * 0.21f
+                val path = Path().apply {
+                    val x0 = cx - triR * 0.65f
+                    val y0 = cy - triR * 0.75f
+                    val x1 = cx + triR * 0.85f
+                    val y1 = cy
+                    val x2 = cx - triR * 0.65f
+                    val y2 = cy + triR * 0.75f
+                    moveTo(x0, y0)
+                    quadTo(x1, y1 - triR * 0.08f, x1, y1)
+                    quadTo(x1, y1 + triR * 0.08f, x2, y2)
+                    quadTo(x0 - triR * 0.14f, cy, x0, y0)
+                    close()
+                }
+                val triPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.FILL
+                    shader = LinearGradient(
+                        cx - triR, cy - triR, cx + triR, cy + triR,
+                        Color.argb(198, 255, 255, 255),
+                        Color.argb(84, 235, 240, 236),
+                        Shader.TileMode.CLAMP
+                    )
+                }
+                canvas.drawPath(path, triPaint)
+            }
+
+            val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                textAlign = Paint.Align.CENTER
+                textSize = minDim * (if (isVoid) 0.155f else 0.168f)
+                typeface = if (isVoid) {
+                    Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+                } else {
+                    Typeface.create(Typeface.SERIF, Typeface.NORMAL)
+                }
+                color = if (isVoid) {
+                    Color.argb(236, 242, 245, 248)
+                } else {
+                    Color.argb(220, 42, 46, 43)
+                }
+            }
+            val fm = textPaint.fontMetrics
+            val baseline = cy - (fm.ascent + fm.descent) * 0.5f
+            canvas.drawText("sabi", cx, baseline, textPaint)
+
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texId)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bmp, 0)
+            bmp.recycle()
+        }
+
         private fun renderLoop(holder: SurfaceHolder) {
             var eglDisplay: EGLDisplay = EGL14.EGL_NO_DISPLAY
             var eglContext: EGLContext = EGL14.EGL_NO_CONTEXT
             var eglSurface: EGLSurface = EGL14.EGL_NO_SURFACE
+            val texIds = IntArray(1)
 
             try {
                 eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
@@ -153,6 +234,9 @@ class SabiLiveWallpaperService : WallpaperService() {
                 val program = buildProgram(VERT_SRC, FRAG_SRC)
                 GLES20.glUseProgram(program)
 
+                GLES20.glGenTextures(1, texIds, 0)
+                val textTexId = texIds[0]
+
                 val quad = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, -1f, 1f, 1f, -1f, 1f, 1f)
                 val vertexBuffer: FloatBuffer = ByteBuffer
                     .allocateDirect(quad.size * 4)
@@ -171,10 +255,13 @@ class SabiLiveWallpaperService : WallpaperService() {
                 val uOrbVel = GLES20.glGetUniformLocation(program, "u_orbVel")
                 val uOrbRadius = GLES20.glGetUniformLocation(program, "u_orbRadius")
                 val uMode = GLES20.glGetUniformLocation(program, "u_mode")
+                val uIntro = GLES20.glGetUniformLocation(program, "u_intro")
                 val uRollAngle = GLES20.glGetUniformLocation(program, "u_rollAngle")
                 val uSpinAngle = GLES20.glGetUniformLocation(program, "u_spinAngle")
                 val uStretch = GLES20.glGetUniformLocation(program, "u_stretch")
                 val uCamZoom = GLES20.glGetUniformLocation(program, "u_camZoom")
+                val uGaze = GLES20.glGetUniformLocation(program, "u_gaze")
+                val uTextTex = GLES20.glGetUniformLocation(program, "u_textTex")
 
                 val startMs = SystemClock.uptimeMillis()
                 var orbX = 0.28f
@@ -185,6 +272,12 @@ class SabiLiveWallpaperService : WallpaperService() {
                 var rollExtra = 0f
                 var modeVal = readTargetMode()
                 var lastIntroMs = introStartMs
+                var gazeX = 0f
+                var gazeY = 0f
+
+                var texW = 0
+                var texH = 0
+                var texIsVoid: Boolean? = null
 
                 while (running) {
                     if (!visible) {
@@ -209,6 +302,15 @@ class SabiLiveWallpaperService : WallpaperService() {
                         orbR = 0.06f
                     }
 
+                    val targetMode = readTargetMode()
+                    val isVoidNow = targetMode > 0.5f
+                    if (texW != surfaceWidth || texH != surfaceHeight || texIsVoid != isVoidNow) {
+                        uploadWordmarkTexture(textTexId, surfaceWidth, surfaceHeight, isVoidNow)
+                        texW = surfaceWidth
+                        texH = surfaceHeight
+                        texIsVoid = isVoidNow
+                    }
+
                     val t = (now - startMs) * 0.001f
                     val introAge = (now - introStartMs) * 0.001f
 
@@ -226,7 +328,6 @@ class SabiLiveWallpaperService : WallpaperService() {
                     val totalRoll = introRoll + ambientRoll + rollExtra + (xOffset - 0.5f) * 1.4f
                     val spinAngle = (1f - introProgress).pow(3f) * 2.25f
 
-                    val targetMode = readTargetMode()
                     modeVal += (targetMode - modeVal) * 0.08f
 
                     val tx: Float
@@ -240,6 +341,12 @@ class SabiLiveWallpaperService : WallpaperService() {
                         ty = 0.185f - (1f - cos(arcAngle)) * 0.10f + cos(t * 0.78f) * 0.012f * introEase
                     }
 
+                    // Cute eye gaze smoothly looks toward touch or gentle idle drift
+                    val targetGazeX = if (touching) (touchU - 0.5f) * 0.06f else (xOffset - 0.5f) * 0.045f + sin(t * 0.65f) * 0.012f
+                    val targetGazeY = if (touching) (touchV - 0.25f) * 0.04f else cos(t * 0.48f) * 0.008f
+                    gazeX += (targetGazeX - gazeX) * 0.1f
+                    gazeY += (targetGazeY - gazeY) * 0.1f
+
                     val k = if (touching) 0.18f else 0.055f
                     val damp = if (touching) 0.74f else 0.84f
                     velX = (velX + (tx - orbX) * k) * damp
@@ -249,21 +356,26 @@ class SabiLiveWallpaperService : WallpaperService() {
                     orbR += (0.215f - orbR) * 0.075f
 
                     GLES20.glViewport(0, 0, surfaceWidth, surfaceHeight)
+                    GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+                    GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textTexId)
+                    GLES20.glUniform1i(uTextTex, 0)
+
                     GLES20.glUniform2f(uRes, surfaceWidth.toFloat(), surfaceHeight.toFloat())
                     GLES20.glUniform1f(uTime, t)
                     GLES20.glUniform2f(uOrbPos, orbX, orbY)
                     GLES20.glUniform2f(uOrbVel, velX, velY)
                     GLES20.glUniform1f(uOrbRadius, orbR)
                     GLES20.glUniform1f(uMode, modeVal)
+                    GLES20.glUniform1f(uIntro, introEase)
                     GLES20.glUniform1f(uRollAngle, totalRoll)
                     GLES20.glUniform1f(uSpinAngle, spinAngle)
                     GLES20.glUniform2f(uStretch, stretchX, stretchY)
                     GLES20.glUniform1f(uCamZoom, camZoom)
+                    GLES20.glUniform2f(uGaze, gazeX, gazeY)
 
                     GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 6)
                     EGL14.eglSwapBuffers(eglDisplay, eglSurface)
 
-                    // Smooth ~60fps pacing
                     val frameCost = SystemClock.uptimeMillis() - now
                     val sleepMs = 16L - frameCost
                     if (sleepMs > 1L) {
@@ -274,6 +386,9 @@ class SabiLiveWallpaperService : WallpaperService() {
                     }
                 }
             } finally {
+                if (texIds[0] != 0) {
+                    GLES20.glDeleteTextures(1, texIds, 0)
+                }
                 if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
                     EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
                     if (eglSurface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(eglDisplay, eglSurface)
@@ -320,10 +435,13 @@ class SabiLiveWallpaperService : WallpaperService() {
             uniform vec2 u_orbVel;
             uniform float u_orbRadius;
             uniform float u_mode;
+            uniform float u_intro;
             uniform float u_rollAngle;
             uniform float u_spinAngle;
             uniform vec2 u_stretch;
             uniform float u_camZoom;
+            uniform vec2 u_gaze;
+            uniform sampler2D u_textTex;
 
             float hash21(vec2 p) {
                 p = fract(p * vec2(127.1, 311.7));
@@ -397,12 +515,33 @@ class SabiLiveWallpaperService : WallpaperService() {
                 return vec3(v.x * c - v.y * s, v.x * s + v.y * c, v.z);
             }
 
+            // Capsule SDF for the cute blinking vertical eyes (`| |`)
+            float capsuleSDF(vec2 p, float halfH, float r) {
+                p.y -= clamp(p.y, -halfH, halfH);
+                return length(p) - r;
+            }
+
+            vec4 sampleWordmark(vec2 uv) {
+                float textZoom = mix(1.14, 1.0, u_intro);
+                vec2 txtUV = (uv - vec2(0.5, 0.585)) * textZoom + vec2(0.5, 0.585)
+                           - vec2(0.0, (1.0 - u_intro) * 0.026);
+                // Flip Y because Android Bitmap Y=0 is top while GL V=0 is bottom
+                vec2 bmpUV = vec2(txtUV.x, 1.0 - txtUV.y);
+                return texture2D(u_textTex, clamp(bmpUV, 0.0, 1.0));
+            }
+
             vec3 sampleMossScene(vec2 uv, float t) {
                 vec2 aspect = vec2(u_res.x / u_res.y, 1.0);
                 vec2 p = (uv - 0.5) * aspect;
 
                 vec3 bg = mix(vec3(0.928, 0.952, 0.942), vec3(0.974, 0.980, 0.976), smoothstep(0.14, 0.85, uv.y));
                 bg += (hash21(uv * u_res * 0.7) - 0.5) * 0.006;
+
+                float wordAlpha = smoothstep(0.15, 0.92, u_intro);
+                if (wordAlpha > 0.002) {
+                    vec4 txt = sampleWordmark(uv);
+                    bg = mix(bg, txt.rgb, txt.a * wordAlpha);
+                }
 
                 float stoneScale = mix(0.36, 1.0, u_camZoom);
                 float domeY = mix(-0.84, -0.52, u_camZoom);
@@ -461,6 +600,12 @@ class SabiLiveWallpaperService : WallpaperService() {
                 float speck = step(0.9978, hash21(floor(uv * u_res * 0.35)));
                 bg += vec3(0.7, 0.78, 0.86) * speck * 0.22 * (0.5 + 0.5 * sin(t * 1.3 + uv.x * 18.0));
 
+                float wordAlpha = smoothstep(0.15, 0.92, u_intro);
+                if (wordAlpha > 0.002) {
+                    vec4 txt = sampleWordmark(uv);
+                    bg = mix(bg, txt.rgb, txt.a * wordAlpha);
+                }
+
                 float domeY = mix(-0.84, -0.52, u_camZoom);
                 float domeR = 0.45 * mix(0.38, 1.0, u_camZoom);
                 vec2 dp = p - vec2(0.0, domeY);
@@ -474,6 +619,18 @@ class SabiLiveWallpaperService : WallpaperService() {
                     float fres = pow(1.0 - hz, 3.0);
                     vec3 domeCol = vec3(0.045, 0.055, 0.068) + vec3(0.58, 0.66, 0.74) * fres * 0.42;
                     bg = mix(bg, domeCol, smoothstep(domeR, domeR - 0.01, dd));
+
+                    // Adorable blinking & gaze-tracking vertical eyes (`| |`) inside the dark dome!
+                    float blinkCycle = mod(t, 4.2);
+                    float blink = 1.0 - smoothstep(3.88, 3.96, blinkCycle) * (1.0 - smoothstep(4.02, 4.12, blinkCycle));
+                    float eyeHalfH = max(0.001, 0.0155 * blink);
+                    vec2 eyeCenter = vec2(0.0, domeY + 0.27) + u_gaze;
+                    float eL = smoothstep(0.0025, -0.001, capsuleSDF(p - (eyeCenter + vec2(-0.019, 0.0)), eyeHalfH, 0.0062));
+                    float eR = smoothstep(0.0025, -0.001, capsuleSDF(p - (eyeCenter + vec2( 0.019, 0.0)), eyeHalfH, 0.0062));
+                    float eyeGlow = exp(-length(p - (eyeCenter + vec2(-0.019, 0.0))) * 26.0)
+                                  + exp(-length(p - (eyeCenter + vec2( 0.019, 0.0))) * 26.0);
+                    bg += vec3(0.95, 0.97, 1.0) * (eL + eR) * 0.92 * u_camZoom;
+                    bg += vec3(0.72, 0.84, 0.96) * eyeGlow * 0.14 * u_camZoom;
                 }
                 return bg;
             }

@@ -319,13 +319,23 @@
         vec3 domeCol = vec3(0.045, 0.055, 0.068) + vec3(0.58, 0.66, 0.74) * fres * 0.42;
         bg = mix(bg, domeCol, smoothstep(domeR, domeR - 0.01, dd));
 
-        // Two subtle breathing vertical pause/focus bars inside the dark dome (Frame 2 & 5)
+        // Adorable blinking vertical eyes (`| |`) inside the dark dome (Frame 2 & 5)
         if (u_stage < 0.5) {
-          vec2 bL = p - vec2(-0.018, domeY + 0.27);
-          vec2 bR = p - vec2(0.018, domeY + 0.27);
-          float barL = smoothstep(0.008, 0.005, max(abs(bL.x), abs(bL.y) * 0.38));
-          float barR = smoothstep(0.008, 0.005, max(abs(bR.x), abs(bR.y) * 0.38));
-          bg += vec3(0.92, 0.95, 0.98) * (barL + barR) * (1.0 - u_stage * 2.0) * 0.85;
+          float blinkCycle = mod(t, 4.2);
+          float blink = 1.0 - smoothstep(3.88, 3.96, blinkCycle) * (1.0 - smoothstep(4.02, 4.12, blinkCycle));
+          float eyeHalfH = max(0.001, 0.0155 * blink);
+          vec2 gaze = (u_orbPos - vec2(0.5, 0.25)) * 0.06;
+          vec2 eyeCenter = vec2(0.0, domeY + 0.27) + gaze;
+
+          vec2 pL = p - (eyeCenter + vec2(-0.019, 0.0));
+          pL.y -= clamp(pL.y, -eyeHalfH, eyeHalfH);
+          float eL = smoothstep(0.0025, -0.001, length(pL) - 0.0062);
+
+          vec2 pR = p - (eyeCenter + vec2(0.019, 0.0));
+          pR.y -= clamp(pR.y, -eyeHalfH, eyeHalfH);
+          float eR = smoothstep(0.0025, -0.001, length(pR) - 0.0062);
+
+          bg += vec3(0.95, 0.97, 1.0) * (eL + eR) * (1.0 - u_stage * 2.0) * 0.92 * u_camZoom;
         }
       }
 
